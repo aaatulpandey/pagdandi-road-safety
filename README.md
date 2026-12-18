@@ -27,6 +27,6 @@ On rural highways, vehicles often enter village stretches, school gates, and mar
 ## Links & Team
 - **Wokwi Project:** https://wokwi.com/projects/483708089552000001
 - **Demo Video (<= 2 min):** `[Add Video Link]`
-- **Docs & Deck:** `docs/PAGDANDI.pdf`, `docs/PAGDANDI_PoC_Report.pdf`, `docs/PAGDANDI_Smart_Village_Gateway.pptx`
+- **Docs & Deck:** `docs/PAGDANDI_Idea Submission.pptx`, `docs/PAGDANDI_PoC_Report.pdf`, `docs/PAGDANDI_Smart_Village_Gateway.pptx`
 - **Team:** Atul Pandey
 -  & Sanjana B Sajjan 
