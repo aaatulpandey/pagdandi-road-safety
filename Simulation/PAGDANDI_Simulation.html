@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PAGDANDI – Smart Village Gateway (Virtual PoC)</title>
+<style>
+:root{
+  --bg:#f4f7fc;--card:#ffffff;--ink:#1f2937;--mut:#5b6577;--navy:#0b2a6b;--amb:#f5a300;
+  --bd:#d5dceb;--sky:#dbeafe;--grass:#cfe8c4;--road:#4b5563;--btn:#0b2a6b;--btnt:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1626;--card:#16213a;--ink:#e6ecf8;--mut:#9aa8c4;--bd:#2a3858;
+    --sky:#1b2a4a;--grass:#1f3b2a;--road:#2f3744;--btn:#f5a300;--btnt:#1a1a1a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
+.wrap{max-width:960px;margin:0 auto;padding:18px 16px 32px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:1.45rem;margin:0 0 2px;color:var(--ink)}
+.sub{color:var(--mut);margin:0;font-size:.9rem}
+.pill{font-size:.76rem;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(245,163,0,.16);color:#b45309;border:1px solid rgba(245,163,0,.4)}
+@media (prefers-color-scheme:dark){.pill{color:#fde68a}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+canvas{width:100%;height:auto;display:block;border-radius:8px}
+.sign{display:flex;align-items:center;gap:14px;background:#0a0f1c;border:3px solid #39445c;border-radius:10px;padding:12px 16px;margin-bottom:14px;color:#ffb300;font-family:"Courier New",monospace}
+.sign .nums{min-width:155px}
+.sign .big{font-size:2.35rem;font-weight:700;line-height:1}
+.sign .lbl{font-size:.74rem;opacity:.85;letter-spacing:.07em}
+.sign .msg{flex:1;font-size:1.25rem;font-weight:700;text-align:center}
+.sign.green .msg{color:#35e08a}.sign.amber .msg{color:#ffae2e}.sign.red .msg{color:#ff4d4d}
+.leds{display:flex;flex-direction:column;gap:5px;flex:none}
+.led{width:14px;height:14px;border-radius:50%;background:#1e293b;border:1px solid #475569}
+.led.g.on{background:#22c55e;box-shadow:0 0 10px #22c55e}
+.led.a.on{background:#f59e0b;box-shadow:0 0 10px #f59e0b;animation:fl .6s steps(2) infinite}
+.led.r.on{background:#ef4444;box-shadow:0 0 12px #ef4444;animation:fl .35s steps(2) infinite}
+@keyframes fl{50%{opacity:.2}}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ctrl label{font-size:.88rem;color:var(--mut)}
+button{background:var(--btn);color:var(--btnt);border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:.9rem;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--bd)}
+button.on{outline:3px solid var(--amb);background:rgba(245,163,0,.18)}
+input[type=range]{width:170px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--bg);border-radius:8px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.35rem}
+.stat span{font-size:.74rem;color:var(--mut)}
+.note{font-size:.78rem;color:var(--mut);margin-top:6px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.sign{flex-wrap:wrap}.sign .msg{font-size:1.05rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>PAGDANDI – Smart Village Gateway (PoC Simulation)</h1>
+      <p class="sub">Matched to Wokwi ESP32 Firmware v0.3 &bull; 3-Stage Advisory Sign (Limit: 40 km/h | Digit Cutoff &ge; 55 km/h)</p>
+    </div>
+    <span class="pill">VIRTUAL PoC &bull; ADVISORY ONLY</span>
+  </div>
+
+  <div id="sign" class="sign green">
+    <div class="leds" aria-label="3-Stage Status LEDs">
+      <div class="led g on" id="ledG" title="Green: Safe Speed"></div>
+      <div class="led a" id="ledA" title="Amber: Slow Down / Caution"></div>
+      <div class="led r" id="ledR" title="Red: High Risk Conflict"></div>
+    </div>
+    <div class="nums">
+      <div class="lbl">RADAR SPEED (SIM)</div>
+      <div class="big" id="sSpeed">--</div>
+      <div class="lbl">THRESHOLD <span id="sLimit">40</span> KM/H</div>
+    </div>
+    <div class="msg" id="sMsg">THANK YOU &bull; CROSSING CLEAR</div>
+  </div>
+
+  <div class="card">
+    <canvas id="cv" width="900" height="240" aria-label="Village road crossing with solar radar gateway, vehicle, and pedestrian"></canvas>
+    <div class="note">Simulated 24 GHz upstream radar (75–100 m before crossing) + pedestrian waiting button. Speed digits hide (&ldquo;---&rdquo;) above 55 km/h so drivers do not race the sign.</div>
+  </div>
+
+  <div class="card ctrl">
+    <label>Vehicle speed: <b id="spVal">60</b> km/h<br><input type="range" id="sp" min="15" max="100" value="60"></label>
+    <button id="send">Send Vehicle</button>
+    <button id="ped" class="alt">Pedestrian Button (GPIO18): OFF</button>
+    <label><input type="checkbox" id="comply" checked> Driver slows down after alert</label>
+    <label><input type="checkbox" id="auto"> Auto traffic</label>
+    <label><input type="checkbox" id="sound"> Buzzer sound</label>
+    <button id="reset" class="alt">Reset</button>
+  </div>
+
+  <div class="card stats">
+    <div class="stat"><b id="stN">0</b><span>Vehicles Passed</span></div>
+    <div class="stat"><b id="stW">0</b><span>Overspeed (&gt;40 km/h)</span></div>
+    <div class="stat"><b id="stA">--</b><span>Average Speed (km/h)</span></div>
+    <div class="stat"><b id="stR">0</b><span>High-Risk Conflicts</span></div>
+  </div>
+
+  <div class="card tw">
+    <table>
+      <thead><tr><th>#</th><th>Speed</th><th>Pedestrian</th><th>State</th><th>Advisory Output</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), W = 900, H = 240;
+  var SENSOR = 250, PXK = 2.4, LIMIT = 40, CUTOFF = 55;
+  var cars = [], ped = false, nCars = 0, warned = 0, risk = 0, sum = 0, idx = 0, signTimer = 0;
+  var audioCtx = null;
+  var $ = function(i){ return document.getElementById(i); };
+  function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+  function beep(){
+    if(!$('sound').checked) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'square'; osc.frequency.value = 1800;
+      gain.gain.value = 0.06;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+    }catch(e){}
+  }
+
+  function setSign(speedText, msg, level){
+    $('sSpeed').textContent = speedText;
+    $('sLimit').textContent = LIMIT;
+    $('sMsg').textContent = msg;
+    $('sign').className = 'sign ' + level;
+    $('ledG').className = 'led g' + (level === 'green' ? ' on' : '');
+    $('ledA').className = 'led a' + (level === 'amber' ? ' on' : '');
+    $('ledR').className = 'led r' + (level === 'red' ? ' on' : '');
+  }
+
+  function idle(){
+    if(ped) setSign('--', 'PEDESTRIAN WAITING — SLOW DOWN', 'amber');
+    else setSign('--', 'THANK YOU • CROSSING CLEAR', 'green');
+  }
+
+  function measure(c){
+    var k = Math.round(c.kmh), over = k > LIMIT, cutoff = k >= CUTOFF;
+    var disp = cutoff ? '---' : String(k);
+    var msg, level, state, action;
+
+    if(ped && over){
+      state = 'HIGH_RISK';
+      level = 'red';
+      disp = '---';
+      msg = 'HIGH RISK — CROSSING ACTIVE (SLOW DOWN)';
+      action = 'Red Flash + Buzzer (Sim)';
+      risk++;
+      beep();
+    } else if(ped){
+      state = 'CAUTION';
+      level = 'amber';
+      msg = 'PEDESTRIAN WAITING — PROCEED SLOWLY';
+      action = 'Amber Advisory';
+    } else if(over){
+      state = 'CAUTION';
+      level = 'amber';
+      msg = cutoff ? 'SLOW DOWN (DIGIT CUTOFF)' : 'SLOW DOWN';
+      action = cutoff ? 'Amber Flash + Digit Cutoff' : 'Amber Flash';
+    } else {
+      state = 'NORMAL';
+      level = 'green';
+      msg = 'SAFE SPEED — THANK YOU';
+      action = 'Green OK';
+    }
+
+    if(over) warned++;
+    nCars++; sum += k; idx++;
+    setSign(disp, msg, level);
+    signTimer = 3.5;
+
+    if($('comply').checked && (over || ped)){
+      c.target = ped ? 22 : 34;
+    }
+
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+idx+'</td><td>'+k+' km/h</td><td>'+(ped?'Waiting':'Clear')+'</td><td><b>'+state+'</b></td><td>'+action+'</td>';
+    var lg = $('log');
+    lg.insertBefore(tr, lg.firstChild);
+    while(lg.children.length > 12) lg.removeChild(lg.lastChild);
+
+    $('stN').textContent = nCars;
+    $('stW').textContent = warned;
+    $('stA').textContent = Math.round(sum / nCars);
+    $('stR').textContent = risk;
+  }
+
+  function send(kmh){ cars.push({x: -70, kmh: kmh, target: null, seen: false}); }
+
+  function drawScene(){
+    ctx.fillStyle = css('--sky'); ctx.fillRect(0, 0, W, 110);
+    ctx.fillStyle = css('--grass'); ctx.fillRect(0, 110, W, H - 110);
+    ctx.fillStyle = css('--road'); ctx.fillRect(0, 125, W, 80);
+
+    // Road center dashes
+    ctx.fillStyle = '#e5e7eb';
+    for(var x = 0; x < W; x += 60) ctx.fillRect(x, 163, 30, 4);
+
+    // Zebra crossing
+    ctx.fillStyle = '#f3f4f6';
+    for(var z = 0; z < 5; z++) ctx.fillRect(580 + z * 16, 127, 9, 76);
+
+    // Upstream Gateway Post (75-100 m before crossing)
+    ctx.fillStyle = '#374151'; ctx.fillRect(SENSOR - 3, 60, 6, 70);
+    ctx.fillStyle = '#0a0f1c'; ctx.fillRect(SENSOR - 46, 20, 92, 44);
+    ctx.strokeStyle = '#f5a300'; ctx.lineWidth = 2; ctx.strokeRect(SENSOR - 46, 20, 92, 44);
+    ctx.fillStyle = ped ? '#ff4d4d' : '#ffb300';
+    ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(ped ? 'CROSSING' : 'PAGDANDI', SENSOR, 46);
+
+    // 50 W Solar Panel on top
+    ctx.fillStyle = '#1e3a8a';
+    ctx.save(); ctx.translate(SENSOR + 36, 12); ctx.rotate(-0.28); ctx.fillRect(0, 0, 36, 12); ctx.restore();
+
+    // 24 GHz Radar Beam (Simulated)
+    ctx.strokeStyle = 'rgba(245,163,0,.55)'; ctx.lineWidth = 2;
+    for(var r = 1; r <= 3; r++){
+      ctx.beginPath(); ctx.arc(SENSOR - 46, 42, r * 15, 2.6, 3.7); ctx.stroke();
+    }
+
+    // Pedestrian post & waiting villager
+    ctx.fillStyle = '#475569'; ctx.fillRect(606, 94, 4, 32);
+    if(ped){
+      var px = 590, py = 118;
+      ctx.fillStyle = '#f5a300'; ctx.beginPath(); ctx.arc(px, py - 26, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#f5a300'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 18); ctx.lineTo(px, py + 2);
+      ctx.moveTo(px, py - 14); ctx.lineTo(px - 9, py - 4);
+      ctx.moveTo(px, py - 14); ctx.lineTo(px + 9, py - 4);
+      ctx.moveTo(px, py + 2); ctx.lineTo(px - 6, py + 16);
+      ctx.moveTo(px, py + 2); ctx.lineTo(px + 6, py + 16);
+      ctx.stroke();
+      ctx.fillStyle = css('--ink'); ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Pedestrian Waiting', px, py - 42);
+    }
+
+    // Vehicles
+    cars.forEach(function(c){
+      ctx.fillStyle = c.kmh > LIMIT + 0.5 ? '#dc2626' : '#16a34a';
+      ctx.fillRect(c.x, 138, 62, 26); ctx.fillRect(c.x + 12, 126, 34, 16);
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(c.x + 14, 166, 6, 0, Math.PI * 2); ctx.arc(c.x + 48, 166, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(Math.round(c.kmh), c.x + 31, 155);
+    });
+  }
+
+  var last = performance.now(), autoT = 0;
+  function tick(now){
+    var dt = Math.min((now - last) / 1000, 0.1); last = now;
+    cars.forEach(function(c){
+      if(c.target !== null && c.kmh > c.target) c.kmh = Math.max(c.target, c.kmh - 24 * dt);
+      var before = c.x; c.x += c.kmh * PXK * dt;
+      if(!c.seen && before < SENSOR && c.x >= SENSOR){ c.seen = true; measure(c); }
+    });
+    cars = cars.filter(function(c){ return c.x < W + 80; });
+    if(signTimer > 0){ signTimer -= dt; if(signTimer <= 0) idle(); }
+    if($('auto').checked){ autoT -= dt; if(autoT <= 0){ send(25 + Math.random() * 65); autoT = 2 + Math.random() * 2.5; } }
+    drawScene();
+    requestAnimationFrame(tick);
+  }
+
+  $('sp').oninput = function(){ $('spVal').textContent = this.value; };
+  $('send').onclick = function(){ send(+$('sp').value); };
+  $('ped').onclick = function(){
+    ped = !ped;
+    this.textContent = 'Pedestrian Button (GPIO18): ' + (ped ? 'ON' : 'OFF');
+    this.classList.toggle('on', ped);
+    if(signTimer <= 0) idle();
+  };
+  $('reset').onclick = function(){
+    cars = []; nCars = warned = risk = sum = idx = 0; signTimer = 0;
+    $('log').innerHTML = '';
+    ['stN', 'stW', 'stR'].forEach(function(i){ $(i).textContent = '0'; });
+    $('stA').textContent = '--';
+    idle();
+  };
+
+  idle();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
